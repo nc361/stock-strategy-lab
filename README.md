@@ -1,5 +1,16 @@
 # Stock Strategy Lab
 
+[![Download for Windows](https://shields.io)](https://github.comnc361/stock-strategy-lab/releases/latest/download/Stock-Strategy-Lab-Windows.exe)
+[![Download for macOS](https://shields.io)](https://github.comnc361/stock-strategy-lab/releases/latest/download/Stock-Strategy-Lab-macOS)
+[![Download for Linux](https://shields.io)](https://github.comnc361/stock-strategy-lab/releases/latest/download/Stock-Strategy-Lab-Linux)
+
+> **Non-Technical Quick Launch (No Python Needed):** Click your system button above, then double-click the downloaded file to launch the simulator in your web browser.
+> - **Windows:** If SmartScreen appears, click **More info -> Run anyway**.
+> - **macOS:** Right-click the downloaded file and select **Open** on first launch.
+> - **Linux:** Right-click -> **Properties -> Permissions -> Allow executing file as program**, then double-click.
+
+---
+
 An interactive, local-first stock trading strategy simulator and paper-trading desk built with **FastAPI**, **Pandas**, **yfinance**, and **TradingView Lightweight Charts**.
 
 ## Key Features
