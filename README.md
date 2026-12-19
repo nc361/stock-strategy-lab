@@ -25,3 +25,6 @@ Open `http://127.0.0.1:8000` in your browser (or run `./launch.sh` on Linux).
 ### macOS Quick Start
 1. Make sure Python 3 is installed (`python3 --version` in Terminal).
 2. Download or clone this repository and double-click **`launch.command`** (on first run, right-click -> **Open** if macOS prompts for permission; it will automatically set up `venv`, install dependencies, and open `http://127.0.0.1:8000`).
+
+### Optional: Add a Desktop Icon (Windows, macOS, Linux)
+Run `python3 create_desktop_icon.py` once inside the project folder to place a clickable **Stock Strategy Lab** shortcut on your Desktop.
