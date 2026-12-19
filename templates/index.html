@@ -17,10 +17,9 @@
         .replay-btn { background: #363a45; }
         .replay-btn:hover { background: #434651; }
 
-        /* Main Workspace Split: Charts Left + Mock Trade Desk Right */
         .workspace { display: flex; gap: 14px; align-items: flex-start; }
         .charts-col { flex: 1; min-width: 0; }
-        .trade-panel { width: 300px; flex-shrink: 0; background: #1e222d; border: 1px solid #2b2b43; border-radius: 8px; padding: 14px; position: sticky; top: 14px; }
+        .trade-panel { width: 315px; flex-shrink: 0; background: #1e222d; border: 1px solid #2b2b43; border-radius: 8px; padding: 14px; position: sticky; top: 14px; }
         .trade-panel h3 { margin: 0 0 10px 0; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
 
         .sim-zone { background: #181c27; border: 1px solid #2b2b43; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
@@ -30,19 +29,25 @@
         .chart-box { width: 100%; height: 440px; border-radius: 6px; overflow: hidden; }
         .subchart-box { width: 100%; height: 125px; border-radius: 6px; overflow: hidden; margin-top: 6px; display: none; }
 
-        /* Mock Trade Desk Styling */
-        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
         .stat-card { background: #131722; padding: 8px 10px; border-radius: 6px; border: 1px solid #2b2b43; }
         .stat-label { font-size: 11px; color: #787b86; text-transform: uppercase; }
-        .stat-num { font-size: 15px; font-weight: bold; margin-top: 2px; color: #fff; }
-        .order-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-        .order-row label { font-size: 12px; color: #9db2bd; width: 65px; }
-        .order-row input { flex: 1; width: 100%; }
-        .btn-buy { background: #26a69a; flex: 1; padding: 10px; font-size: 14px; }
+        .stat-num { font-size: 14px; font-weight: bold; margin-top: 2px; color: #fff; }
+
+        .order-section { background: #131722; border: 1px solid #2b2b43; border-radius: 6px; padding: 10px; margin-bottom: 10px; }
+        .order-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .order-row:last-child { margin-bottom: 0; }
+        .order-row label { font-size: 12px; color: #9db2bd; width: 85px; flex-shrink: 0; }
+        .order-row input { flex: 1; width: 100%; padding: 5px 8px; }
+
+        .btn-buy { background: #26a69a; flex: 1; padding: 9px; font-size: 13px; }
         .btn-buy:hover { background: #1f8e83; }
-        .btn-sell { background: #ef5350; flex: 1; padding: 10px; font-size: 14px; }
+        .btn-sell { background: #ef5350; flex: 1; padding: 9px; font-size: 13px; }
         .btn-sell:hover { background: #d64541; }
-        .trade-log { margin-top: 12px; max-height: 230px; overflow-y: auto; border-top: 1px solid #2b2b43; padding-top: 8px; font-size: 12px; }
+        .btn-flat { background: #ff9800; color: #131722; width: 100%; padding: 7px; font-size: 12px; margin-top: 8px; }
+        .btn-flat:hover { background: #fb8c00; }
+
+        .trade-log { margin-top: 10px; max-height: 190px; overflow-y: auto; border-top: 1px solid #2b2b43; padding-top: 8px; font-size: 12px; }
         .log-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #242834; }
     </style>
 </head>
@@ -79,7 +84,6 @@
     <div class="workspace">
         <!-- LEFT COLUMN: SIM CHARTS -->
         <div class="charts-col">
-            <!-- SIM ZONE 1 -->
             <div class="sim-zone" id="sim1Zone">
                 <div class="sim-header">
                     <div>
@@ -103,7 +107,6 @@
                 <div class="subchart-box" id="subchart1"></div>
             </div>
 
-            <!-- SIM ZONE 2 -->
             <div class="sim-zone" id="sim2Zone" style="display: none;">
                 <div class="sim-header">
                     <div>
@@ -145,12 +148,12 @@
                     <div class="stat-num" id="deskEquity">$10,000.00</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">Cash</div>
+                    <div class="stat-label">Available Cash</div>
                     <div class="stat-num" id="deskCash">$10,000.00</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">Position</div>
-                    <div class="stat-num" id="deskPos">0 sh</div>
+                    <div class="stat-label">Net Position</div>
+                    <div class="stat-num" id="deskPos">FLAT (0)</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Unrealized P&L</div>
@@ -162,18 +165,24 @@
                 </div>
             </div>
 
-            <div class="order-row">
-                <label>Shares:</label>
-                <input type="number" id="orderQty" value="10" min="1">
-            </div>
-
-            <div class="order-row">
-                <button class="btn-buy" onclick="executeMockTrade('BUY')">BUY</button>
-                <button class="btn-sell" onclick="executeMockTrade('SELL')">SELL</button>
-            </div>
-
-            <div style="font-size: 11px; color: #787b86; margin-top: 4px;">
-                Tip: Click <b>Replay Mode</b> above to hide future candles, then step forward and test your entries.
+            <div class="order-section">
+                <div class="order-row">
+                    <label>Shares:</label>
+                    <input type="number" id="orderQty" value="10" min="1">
+                </div>
+                <div class="order-row">
+                    <label>Stop Loss ($):</label>
+                    <input type="number" id="stopLossInput" step="0.01" placeholder="Optional" onchange="syncRiskInputs()">
+                </div>
+                <div class="order-row">
+                    <label>Take Profit ($):</label>
+                    <input type="number" id="takeProfitInput" step="0.01" placeholder="Optional" onchange="syncRiskInputs()">
+                </div>
+                <div class="order-row" style="margin-top: 10px;">
+                    <button class="btn-buy" onclick="executeOrder('BUY')">BUY / COVER</button>
+                    <button class="btn-sell" onclick="executeOrder('SELL')">SELL / SHORT</button>
+                </div>
+                <button class="btn-flat" onclick="flattenPosition()">Flatten All (Close Position)</button>
             </div>
 
             <div class="trade-log" id="tradeLog">
@@ -193,21 +202,23 @@
         let sim2Enabled = false;
         let tradePanelEnabled = true;
 
-        // Cached dataset for instant replay slicing
         let fullCandles = [];
         let strategyCache = {};
         let visibleCount = 0;
         let playTimer = null;
 
-        // Manual Mock Account State
+        // Supports positive shares (LONG) and negative shares (SHORT)
         let account = {
             startingCash: 10000,
             cash: 10000,
             shares: 0,
             avgEntry: 0,
             realizedPnl: 0,
+            stopLoss: null,
+            takeProfit: null,
             markers: [],
-            logs: []
+            logs: [],
+            priceLines: []
         };
 
         function initSim(id) {
@@ -273,7 +284,6 @@
             const interval = document.getElementById('interval').value;
             const period = document.getElementById('period').value;
 
-            // Fetch raw candles once and cache strategies
             const res = await fetch(`/api/candles?ticker=${ticker}&interval=${interval}&period=${period}&strategy=none`);
             const data = await res.json();
             fullCandles = data.candles || [];
@@ -297,6 +307,40 @@
             return data.strategy;
         }
 
+        function updateRiskPriceLines() {
+            const series = sims[1].candleSeries;
+            account.priceLines.forEach(pl => series.removePriceLine(pl));
+            account.priceLines = [];
+
+            if (account.shares !== 0 && account.avgEntry > 0) {
+                account.priceLines.push(series.createPriceLine({
+                    price: account.avgEntry,
+                    color: '#ffffff',
+                    lineWidth: 1,
+                    lineStyle: 2,
+                    title: account.shares > 0 ? 'LONG ENTRY' : 'SHORT ENTRY'
+                }));
+            }
+            if (account.stopLoss) {
+                account.priceLines.push(series.createPriceLine({
+                    price: account.stopLoss,
+                    color: '#ef5350',
+                    lineWidth: 2,
+                    lineStyle: 1,
+                    title: 'STOP LOSS'
+                }));
+            }
+            if (account.takeProfit) {
+                account.priceLines.push(series.createPriceLine({
+                    price: account.takeProfit,
+                    color: '#26a69a',
+                    lineWidth: 2,
+                    lineStyle: 1,
+                    title: 'TAKE PROFIT'
+                }));
+            }
+        }
+
         async function renderSim(id) {
             if (!fullCandles.length) return;
             const strategyName = document.getElementById(`strategy${id}`).value;
@@ -318,12 +362,13 @@
 
             s.candleSeries.setData(slicedCandles);
 
-            // Combine bot markers up to cutoffTime + user's manual markers on Sim 1
             let activeMarkers = (stratData.markers || []).filter(m => m.time <= cutoffTime);
             if (id === 1 && account.markers.length > 0) {
                 activeMarkers = [...activeMarkers, ...account.markers].sort((a, b) => a.time - b.time);
             }
             s.candleSeries.setMarkers(activeMarkers);
+
+            if (id === 1) updateRiskPriceLines();
 
             (stratData.overlays || []).forEach(ov => {
                 const line = s.chart.addLineSeries({ color: ov.color, lineWidth: 2, title: ov.name });
@@ -372,7 +417,7 @@
             updateDeskUI();
         }
 
-        // --- REPLAY CONTROLS ---
+        // --- REPLAY & AUTOMATED RISK ORDER CHECK ---
         function startReplayMode() {
             stopPlay();
             if (fullCandles.length > 25) {
@@ -381,9 +426,32 @@
             }
         }
 
+        function checkRiskTriggers(candle) {
+            if (account.shares === 0 || !candle) return;
+
+            // Long position risk checks
+            if (account.shares > 0) {
+                if (account.stopLoss && candle.low <= account.stopLoss) {
+                    closePositionAtPrice(account.stopLoss, candle.time, 'STOP LOSS HIT');
+                } else if (account.takeProfit && candle.high >= account.takeProfit) {
+                    closePositionAtPrice(account.takeProfit, candle.time, 'TAKE PROFIT HIT');
+                }
+            }
+            // Short position risk checks
+            else if (account.shares < 0) {
+                if (account.stopLoss && candle.high >= account.stopLoss) {
+                    closePositionAtPrice(account.stopLoss, candle.time, 'SHORT STOP HIT');
+                } else if (account.takeProfit && candle.low <= account.takeProfit) {
+                    closePositionAtPrice(account.takeProfit, candle.time, 'SHORT TP HIT');
+                }
+            }
+        }
+
         function stepForward() {
             if (visibleCount < fullCandles.length) {
                 visibleCount++;
+                const newCandle = fullCandles[visibleCount - 1];
+                checkRiskTriggers(newCandle);
                 renderAllSims();
             } else {
                 stopPlay();
@@ -414,52 +482,143 @@
             renderAllSims();
         }
 
-        // --- MANUAL MOCK TRADING LOGIC ---
+        // --- LONG / SHORT & RISK ORDER EXECUTION ---
         function getCurrentCandle() {
             if (!fullCandles.length || visibleCount === 0) return null;
             return fullCandles[visibleCount - 1];
         }
 
-        function executeMockTrade(side) {
+        function syncRiskInputs() {
+            const slVal = parseFloat(document.getElementById('stopLossInput').value);
+            const tpVal = parseFloat(document.getElementById('takeProfitInput').value);
+            account.stopLoss = !isNaN(slVal) && slVal > 0 ? slVal : null;
+            account.takeProfit = !isNaN(tpVal) && tpVal > 0 ? tpVal : null;
+            updateRiskPriceLines();
+        }
+
+        function clearRiskInputs() {
+            account.stopLoss = null;
+            account.takeProfit = null;
+            document.getElementById('stopLossInput').value = '';
+            document.getElementById('takeProfitInput').value = '';
+        }
+
+        function closePositionAtPrice(fillPrice, time, label) {
+            if (account.shares === 0) return;
+            const qty = Math.abs(account.shares);
+            let tradePnl = 0;
+
+            if (account.shares > 0) {
+                // Closing Long
+                tradePnl = (fillPrice - account.avgEntry) * qty;
+                account.cash += qty * fillPrice;
+            } else {
+                // Covering Short: return reserved short collateral + profit/loss
+                tradePnl = (account.avgEntry - fillPrice) * qty;
+                account.cash += (qty * account.avgEntry) + tradePnl;
+            }
+
+            account.realizedPnl += tradePnl;
+            account.shares = 0;
+            account.avgEntry = 0;
+            clearRiskInputs();
+
+            account.markers.push({
+                time: time, position: 'aboveBar', color: '#ffea00',
+                shape: 'circle', text: `${label} (${tradePnl >= 0 ? '+' : ''}$${tradePnl.toFixed(2)})`
+            });
+            account.logs.unshift({ text: `${label} ${qty} @ $${fillPrice.toFixed(2)}`, pnl: tradePnl });
+        }
+
+        function flattenPosition() {
+            const candle = getCurrentCandle();
+            if (!candle || account.shares === 0) return;
+            closePositionAtPrice(candle.close, candle.time, 'FLATTEN');
+            renderSim(1);
+            updateDeskUI();
+        }
+
+        function executeOrder(side) {
             const candle = getCurrentCandle();
             if (!candle) return;
             const qty = parseInt(document.getElementById('orderQty').value, 10) || 1;
             const price = candle.close;
+            syncRiskInputs();
 
             if (side === 'BUY') {
-                const cost = qty * price;
-                if (cost > account.cash) {
-                    alert('Not enough cash for that share quantity.');
-                    return;
+                // Case 1: Covering an existing Short position
+                if (account.shares < 0) {
+                    const shortQty = Math.abs(account.shares);
+                    const coverQty = Math.min(qty, shortQty);
+                    const tradePnl = (account.avgEntry - price) * coverQty;
+                    account.cash += (coverQty * account.avgEntry) + tradePnl;
+                    account.realizedPnl += tradePnl;
+                    account.shares += coverQty;
+                    if (account.shares === 0) {
+                        account.avgEntry = 0;
+                        clearRiskInputs();
+                    }
+                    account.markers.push({
+                        time: candle.time, position: 'belowBar', color: '#00e676',
+                        shape: 'circle', text: `COVER ${coverQty} (${tradePnl >= 0 ? '+' : ''}$${tradePnl.toFixed(2)})`
+                    });
+                    account.logs.unshift({ text: `COVER ${coverQty} @ $${price.toFixed(2)}`, pnl: tradePnl });
                 }
-                const totalCost = (account.shares * account.avgEntry) + cost;
-                account.shares += qty;
-                account.avgEntry = totalCost / account.shares;
-                account.cash -= cost;
+                // Case 2: Opening or adding to a Long position
+                else {
+                    const cost = qty * price;
+                    if (cost > account.cash) {
+                        alert('Not enough cash for that Long order.');
+                        return;
+                    }
+                    const totalCost = (account.shares * account.avgEntry) + cost;
+                    account.shares += qty;
+                    account.avgEntry = totalCost / account.shares;
+                    account.cash -= cost;
 
-                account.markers.push({
-                    time: candle.time, position: 'belowBar', color: '#00e676',
-                    shape: 'circle', text: `YOU BUY ${qty} @ ${price.toFixed(2)}`
-                });
-                account.logs.unshift({ text: `BUY ${qty} @ $${price.toFixed(2)}`, pnl: null });
+                    account.markers.push({
+                        time: candle.time, position: 'belowBar', color: '#00e676',
+                        shape: 'circle', text: `BUY ${qty} @ ${price.toFixed(2)}`
+                    });
+                    account.logs.unshift({ text: `BUY ${qty} @ $${price.toFixed(2)}`, pnl: null });
+                }
             } else if (side === 'SELL') {
-                if (account.shares <= 0) {
-                    alert('No shares held to sell.');
-                    return;
+                // Case 1: Closing an existing Long position
+                if (account.shares > 0) {
+                    const sellQty = Math.min(qty, account.shares);
+                    const tradePnl = (price - account.avgEntry) * sellQty;
+                    account.cash += sellQty * price;
+                    account.realizedPnl += tradePnl;
+                    account.shares -= sellQty;
+                    if (account.shares === 0) {
+                        account.avgEntry = 0;
+                        clearRiskInputs();
+                    }
+                    account.markers.push({
+                        time: candle.time, position: 'aboveBar', color: '#ffea00',
+                        shape: 'circle', text: `SELL ${sellQty} (${tradePnl >= 0 ? '+' : ''}$${tradePnl.toFixed(2)})`
+                    });
+                    account.logs.unshift({ text: `SELL ${sellQty} @ $${price.toFixed(2)}`, pnl: tradePnl });
                 }
-                const sellQty = Math.min(qty, account.shares);
-                const proceeds = sellQty * price;
-                const tradePnl = (price - account.avgEntry) * sellQty;
-                account.realizedPnl += tradePnl;
-                account.cash += proceeds;
-                account.shares -= sellQty;
-                if (account.shares === 0) account.avgEntry = 0;
+                // Case 2: Opening or adding to a Short position
+                else {
+                    const marginRequired = qty * price;
+                    if (marginRequired > account.cash) {
+                        alert('Not enough cash collateral for that Short order.');
+                        return;
+                    }
+                    const currentShortQty = Math.abs(account.shares);
+                    const totalShortProceeds = (currentShortQty * account.avgEntry) + marginRequired;
+                    account.shares -= qty;
+                    account.avgEntry = totalShortProceeds / Math.abs(account.shares);
+                    account.cash -= marginRequired;
 
-                account.markers.push({
-                    time: candle.time, position: 'aboveBar', color: '#ffea00',
-                    shape: 'circle', text: `YOU SELL ${sellQty} (${tradePnl >= 0 ? '+' : ''}$${tradePnl.toFixed(2)})`
-                });
-                account.logs.unshift({ text: `SELL ${sellQty} @ $${price.toFixed(2)}`, pnl: tradePnl });
+                    account.markers.push({
+                        time: candle.time, position: 'aboveBar', color: '#ff5252',
+                        shape: 'circle', text: `SHORT ${qty} @ ${price.toFixed(2)}`
+                    });
+                    account.logs.unshift({ text: `SHORT ${qty} @ $${price.toFixed(2)}`, pnl: null });
+                }
             }
 
             renderSim(1);
@@ -467,7 +626,12 @@
         }
 
         function resetAccount() {
-            account = { startingCash: 10000, cash: 10000, shares: 0, avgEntry: 0, realizedPnl: 0, markers: [], logs: [] };
+            clearRiskInputs();
+            account = {
+                startingCash: 10000, cash: 10000, shares: 0, avgEntry: 0,
+                realizedPnl: 0, stopLoss: null, takeProfit: null,
+                markers: [], logs: [], priceLines: []
+            };
             renderSim(1);
             updateDeskUI();
         }
@@ -475,14 +639,34 @@
         function updateDeskUI() {
             const candle = getCurrentCandle();
             const price = candle ? candle.close : 0;
-            const positionVal = account.shares * price;
-            const unrealized = account.shares > 0 ? (price - account.avgEntry) * account.shares : 0;
-            const equity = account.cash + positionVal;
+
+            let unrealized = 0;
+            let equity = account.cash;
+
+            if (account.shares > 0) {
+                unrealized = (price - account.avgEntry) * account.shares;
+                equity = account.cash + (account.shares * price);
+            } else if (account.shares < 0) {
+                const shortQty = Math.abs(account.shares);
+                unrealized = (account.avgEntry - price) * shortQty;
+                equity = account.cash + (shortQty * account.avgEntry) + unrealized;
+            }
 
             document.getElementById('deskPrice').textContent = `$${price.toFixed(2)}`;
             document.getElementById('deskCash').textContent = `$${account.cash.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             document.getElementById('deskEquity').textContent = `$${equity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-            document.getElementById('deskPos').textContent = account.shares > 0 ? `${account.shares} @ $${account.avgEntry.toFixed(2)}` : '0 sh';
+
+            const posEl = document.getElementById('deskPos');
+            if (account.shares > 0) {
+                posEl.textContent = `LONG ${account.shares} @ $${account.avgEntry.toFixed(2)}`;
+                posEl.style.color = '#26a69a';
+            } else if (account.shares < 0) {
+                posEl.textContent = `SHORT ${Math.abs(account.shares)} @ $${account.avgEntry.toFixed(2)}`;
+                posEl.style.color = '#ef5350';
+            } else {
+                posEl.textContent = 'FLAT (0)';
+                posEl.style.color = '#fff';
+            }
 
             const unEl = document.getElementById('deskUnrealized');
             unEl.textContent = `${unrealized >= 0 ? '+' : ''}$${unrealized.toFixed(2)}`;
