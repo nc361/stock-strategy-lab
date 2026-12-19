@@ -5,21 +5,25 @@
     <title>Stock Strategy Lab</title>
     <script src="/static/lightweight-charts.js"></script>
     <style>
-        body { background: #131722; color: #d1d4dc; font-family: sans-serif; margin: 0; padding: 20px; }
-        .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; background: #1e222d; padding: 12px 16px; border-radius: 8px; }
-        input, select, button { background: #2a2e39; color: #d1d4dc; border: 1px solid #363a45; padding: 8px 12px; border-radius: 4px; font-size: 14px; }
+        body { background: #131722; color: #d1d4dc; font-family: sans-serif; margin: 0; padding: 16px 20px; }
+        .top-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; background: #1e222d; padding: 12px 16px; border-radius: 8px; }
+        input, select, button { background: #2a2e39; color: #d1d4dc; border: 1px solid #363a45; padding: 7px 12px; border-radius: 4px; font-size: 14px; }
         button { background: #2962ff; color: white; border: none; cursor: pointer; font-weight: bold; }
         button:hover { background: #1e53e5; }
-        .metrics { display: flex; gap: 24px; background: #1e222d; padding: 10px 16px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+        .tab-btn { background: #2a2e39; border: 1px solid #434651; color: #d1d4dc; }
+        .tab-btn.active { background: #00897b; border-color: #00897b; color: #fff; }
+        .sim-zone { background: #181c27; border: 1px solid #2b2b43; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+        .sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .metrics { display: flex; gap: 20px; font-size: 14px; }
         .metric-val { font-weight: bold; color: #fff; }
-        #chart { width: 100%; height: 480px; border-radius: 8px; overflow: hidden; }
-        #subchart { width: 100%; height: 150px; border-radius: 8px; overflow: hidden; margin-top: 8px; display: none; }
+        .chart-box { width: 100%; height: 460px; border-radius: 6px; overflow: hidden; }
+        .subchart-box { width: 100%; height: 130px; border-radius: 6px; overflow: hidden; margin-top: 6px; display: none; }
     </style>
 </head>
 <body>
-    <div class="controls">
+    <div class="top-bar">
         <strong>Stock Strategy Lab</strong>
-        <input type="text" id="ticker" value="AAPL" placeholder="Ticker (e.g. AAPL)" style="width: 90px; text-transform: uppercase;">
+        <input type="text" id="ticker" value="AAPL" placeholder="Ticker" style="width: 85px; text-transform: uppercase;">
         <select id="interval">
             <option value="1m">1m</option>
             <option value="5m" selected>5m</option>
@@ -33,76 +37,139 @@
             <option value="1mo">1 Month</option>
             <option value="6mo">6 Months</option>
         </select>
-        <select id="strategy">
-            <option value="none">Strategy: None</option>
-            <option value="sma_crossover" selected>SMA Crossover (9 / 21)</option>
-            <option value="vwap_bounce">VWAP Bounce (Intraday)</option>
-            <option value="rsi_reversion">RSI Reversion (14)</option>
-        </select>
-        <button onclick="loadChart()">Run Simulation</button>
+        <button onclick="runAllSims()">Run All</button>
+        <button id="toggleSim2Btn" class="tab-btn" onclick="toggleSim2()">+ Keep 2nd Sim Below: OFF</button>
     </div>
 
-    <div class="metrics" id="metricsBar">
-        <div>Completed Trades: <span class="metric-val" id="mTrades">0</span></div>
-        <div>Win Rate: <span class="metric-val" id="mWinRate">0%</span></div>
-        <div>Net Return: <span class="metric-val" id="mPnl">0.00%</span></div>
+    <!-- SIM ZONE 1 -->
+    <div class="sim-zone" id="sim1Zone">
+        <div class="sim-header">
+            <div>
+                <strong>Sim 1:</strong>
+                <select id="strategy1" onchange="runSim(1)">
+                    <option value="none">Strategy: None</option>
+                    <option value="sma_crossover" selected>SMA Crossover (9 / 21)</option>
+                    <option value="vwap_bounce">VWAP Bounce (Intraday)</option>
+                    <option value="rsi_reversion">RSI Reversion (14)</option>
+                </select>
+            </div>
+            <div class="metrics">
+                <div>Trades: <span class="metric-val" id="mTrades1">0</span></div>
+                <div>Win Rate: <span class="metric-val" id="mWinRate1">0%</span></div>
+                <div>Net Return: <span class="metric-val" id="mPnl1">0.00%</span></div>
+            </div>
+        </div>
+        <div class="chart-box" id="chart1"></div>
+        <div class="subchart-box" id="subchart1"></div>
     </div>
 
-    <div id="chart"></div>
-    <div id="subchart"></div>
+    <!-- SIM ZONE 2 (Hidden until toggled on) -->
+    <div class="sim-zone" id="sim2Zone" style="display: none;">
+        <div class="sim-header">
+            <div>
+                <strong>Sim 2 (Compare):</strong>
+                <select id="strategy2" onchange="runSim(2)">
+                    <option value="none">Strategy: None</option>
+                    <option value="sma_crossover">SMA Crossover (9 / 21)</option>
+                    <option value="vwap_bounce" selected>VWAP Bounce (Intraday)</option>
+                    <option value="rsi_reversion">RSI Reversion (14)</option>
+                </select>
+            </div>
+            <div class="metrics">
+                <div>Trades: <span class="metric-val" id="mTrades2">0</span></div>
+                <div>Win Rate: <span class="metric-val" id="mWinRate2">0%</span></div>
+                <div>Net Return: <span class="metric-val" id="mPnl2">0.00%</span></div>
+            </div>
+        </div>
+        <div class="chart-box" id="chart2"></div>
+        <div class="subchart-box" id="subchart2"></div>
+    </div>
 
     <script>
-        const chartContainer = document.getElementById('chart');
-        const subchartContainer = document.getElementById('subchart');
-
         const chartOptions = {
             layout: { background: { color: '#1e222d' }, textColor: '#d1d4dc' },
             grid: { vertLines: { color: '#2b2b43' }, horzLines: { color: '#2b2b43' } },
             timeScale: { timeVisible: true, secondsVisible: false }
         };
 
-        const chart = LightweightCharts.createChart(chartContainer, chartOptions);
-        const candleSeries = chart.addCandlestickSeries({
-            upColor: '#26a69a', downColor: '#ef5350', borderVisible: false,
-            wickUpColor: '#26a69a', wickDownColor: '#ef5350'
-        });
+        const sims = {};
+        let sim2Enabled = false;
 
-        let subchart = null;
-        let overlaySeries = [];
+        function initSim(id) {
+            const container = document.getElementById(`chart${id}`);
+            const chart = LightweightCharts.createChart(container, chartOptions);
+            const candleSeries = chart.addCandlestickSeries({
+                upColor: '#26a69a', downColor: '#ef5350', borderVisible: false,
+                wickUpColor: '#26a69a', wickDownColor: '#ef5350'
+            });
+            sims[id] = { chart, candleSeries, overlaySeries: [], subchart: null };
+        }
 
-        async function loadChart() {
+        initSim(1);
+        initSim(2);
+
+        function toggleSim2() {
+            sim2Enabled = !sim2Enabled;
+            const zone2 = document.getElementById('sim2Zone');
+            const btn = document.getElementById('toggleSim2Btn');
+
+            if (sim2Enabled) {
+                zone2.style.display = 'block';
+                btn.textContent = '2nd Sim Below: ON';
+                btn.classList.add('active');
+                sims[2].chart.applyOptions({ width: document.getElementById('chart2').clientWidth });
+                runSim(2);
+            } else {
+                zone2.style.display = 'none';
+                btn.textContent = '+ Keep 2nd Sim Below: OFF';
+                btn.classList.remove('active');
+            }
+            adjustHeights();
+        }
+
+        function adjustHeights() {
+            [1, 2].forEach(id => {
+                if (id === 2 && !sim2Enabled) return;
+                const hasSub = sims[id].subchart !== null;
+                const baseH = sim2Enabled ? (hasSub ? 280 : 360) : (hasSub ? 420 : 540);
+                sims[id].chart.applyOptions({ height: baseH });
+            });
+        }
+
+        async function runSim(id) {
             const ticker = document.getElementById('ticker').value || 'AAPL';
             const interval = document.getElementById('interval').value;
             const period = document.getElementById('period').value;
-            const strategy = document.getElementById('strategy').value;
+            const strategy = document.getElementById(`strategy${id}`).value;
 
             const res = await fetch(`/api/candles?ticker=${ticker}&interval=${interval}&period=${period}&strategy=${strategy}`);
             const data = await res.json();
+            const s = sims[id];
 
-            overlaySeries.forEach(s => chart.removeSeries(s));
-            overlaySeries = [];
+            s.overlaySeries.forEach(line => s.chart.removeSeries(line));
+            s.overlaySeries = [];
 
-            if (subchart) {
-                subchart.remove();
-                subchart = null;
-                subchartContainer.style.display = 'none';
+            const subContainer = document.getElementById(`subchart${id}`);
+            if (s.subchart) {
+                s.subchart.remove();
+                s.subchart = null;
+                subContainer.style.display = 'none';
             }
 
             if (data.candles && data.candles.length > 0) {
-                candleSeries.setData(data.candles);
-                candleSeries.setMarkers(data.strategy.markers || []);
+                s.candleSeries.setData(data.candles);
+                s.candleSeries.setMarkers(data.strategy.markers || []);
 
                 (data.strategy.overlays || []).forEach(ov => {
-                    const line = chart.addLineSeries({ color: ov.color, lineWidth: 2, title: ov.name });
+                    const line = s.chart.addLineSeries({ color: ov.color, lineWidth: 2, title: ov.name });
                     line.setData(ov.data);
-                    overlaySeries.push(line);
+                    s.overlaySeries.push(line);
                 });
 
                 if (data.strategy.subchart && data.strategy.subchart.data.length > 0) {
-                    subchartContainer.style.display = 'block';
-                    chart.applyOptions({ height: 430 });
-                    subchart = LightweightCharts.createChart(subchartContainer, { ...chartOptions, height: 150 });
-                    const subSeries = subchart.addLineSeries({
+                    subContainer.style.display = 'block';
+                    s.subchart = LightweightCharts.createChart(subContainer, { ...chartOptions, height: 130, width: subContainer.clientWidth });
+                    const subSeries = s.subchart.addLineSeries({
                         color: data.strategy.subchart.color,
                         lineWidth: 2,
                         title: data.strategy.subchart.title
@@ -111,32 +178,38 @@
                     (data.strategy.subchart.levels || []).forEach(lvl => {
                         subSeries.createPriceLine({ price: lvl, color: '#787b86', lineWidth: 1, lineStyle: 2 });
                     });
-                    subchart.timeScale().fitContent();
-                } else {
-                    chart.applyOptions({ height: 560 });
+                    s.subchart.timeScale().fitContent();
                 }
 
                 if (data.strategy.metrics) {
-                    document.getElementById('mTrades').textContent = data.strategy.metrics.total_trades;
-                    document.getElementById('mWinRate').textContent = data.strategy.metrics.win_rate + '%';
+                    document.getElementById(`mTrades${id}`).textContent = data.strategy.metrics.total_trades;
+                    document.getElementById(`mWinRate${id}`).textContent = data.strategy.metrics.win_rate + '%';
                     const pnl = data.strategy.metrics.net_pnl_pct;
-                    const pnlEl = document.getElementById('mPnl');
+                    const pnlEl = document.getElementById(`mPnl${id}`);
                     pnlEl.textContent = (pnl >= 0 ? '+' : '') + pnl.toFixed(2) + '%';
                     pnlEl.style.color = pnl >= 0 ? '#26a69a' : '#ef5350';
                 }
 
-                chart.timeScale().fitContent();
-            } else {
-                alert('No data returned for that ticker/timeframe combination.');
+                adjustHeights();
+                s.chart.timeScale().fitContent();
             }
         }
 
+        function runAllSims() {
+            runSim(1);
+            if (sim2Enabled) runSim(2);
+        }
+
         window.addEventListener('resize', () => {
-            chart.applyOptions({ width: chartContainer.clientWidth });
-            if (subchart) subchart.applyOptions({ width: subchartContainer.clientWidth });
+            [1, 2].forEach(id => {
+                sims[id].chart.applyOptions({ width: document.getElementById(`chart${id}`).clientWidth });
+                if (sims[id].subchart) {
+                    sims[id].subchart.applyOptions({ width: document.getElementById(`subchart${id}`).clientWidth });
+                }
+            });
         });
 
-        loadChart();
+        runSim(1);
     </script>
 </body>
 </html>
