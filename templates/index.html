@@ -6,17 +6,19 @@
     <script src="/static/lightweight-charts.js"></script>
     <style>
         body { background: #131722; color: #d1d4dc; font-family: sans-serif; margin: 0; padding: 20px; }
-        .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; background: #1e222d; padding: 12px 16px; border-radius: 8px; }
+        .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; background: #1e222d; padding: 12px 16px; border-radius: 8px; }
         input, select, button { background: #2a2e39; color: #d1d4dc; border: 1px solid #363a45; padding: 8px 12px; border-radius: 4px; font-size: 14px; }
         button { background: #2962ff; color: white; border: none; cursor: pointer; font-weight: bold; }
         button:hover { background: #1e53e5; }
-        #chart { width: 100%; height: 550px; border-radius: 8px; overflow: hidden; }
+        .metrics { display: flex; gap: 24px; background: #1e222d; padding: 10px 16px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+        .metric-val { font-weight: bold; color: #fff; }
+        #chart { width: 100%; height: 560px; border-radius: 8px; overflow: hidden; }
     </style>
 </head>
 <body>
     <div class="controls">
         <strong>Stock Strategy Lab</strong>
-        <input type="text" id="ticker" value="AAPL" placeholder="Ticker (e.g. AAPL)" style="width: 100px; text-transform: uppercase;">
+        <input type="text" id="ticker" value="AAPL" placeholder="Ticker (e.g. AAPL)" style="width: 90px; text-transform: uppercase;">
         <select id="interval">
             <option value="1m">1m</option>
             <option value="5m" selected>5m</option>
@@ -25,16 +27,24 @@
             <option value="1d">1d</option>
         </select>
         <select id="period">
-            <option value="1d" selected>1 Day</option>
-            <option value="5d">5 Days</option>
+            <option value="1d">1 Day</option>
+            <option value="5d" selected>5 Days</option>
             <option value="1mo">1 Month</option>
             <option value="6mo">6 Months</option>
         </select>
-        <select id="strategy" disabled>
-            <option value="none">Strategy: None (Stage 4)</option>
+        <select id="strategy">
+            <option value="none">Strategy: None</option>
+            <option value="sma_crossover" selected>SMA Crossover (9 / 21)</option>
         </select>
-        <button onclick="loadChart()">Load Chart</button>
+        <button onclick="loadChart()">Run Simulation</button>
     </div>
+
+    <div class="metrics" id="metricsBar">
+        <div>Completed Trades: <span class="metric-val" id="mTrades">0</span></div>
+        <div>Win Rate: <span class="metric-val" id="mWinRate">0%</span></div>
+        <div>Net Return: <span class="metric-val" id="mPnl">0.00%</span></div>
+    </div>
+
     <div id="chart"></div>
 
     <script>
@@ -49,14 +59,39 @@
             wickUpColor: '#26a69a', wickDownColor: '#ef5350'
         });
 
+        let overlaySeries = [];
+
         async function loadChart() {
             const ticker = document.getElementById('ticker').value || 'AAPL';
             const interval = document.getElementById('interval').value;
             const period = document.getElementById('period').value;
-            const res = await fetch(`/api/candles?ticker=${ticker}&interval=${interval}&period=${period}`);
+            const strategy = document.getElementById('strategy').value;
+
+            const res = await fetch(`/api/candles?ticker=${ticker}&interval=${interval}&period=${period}&strategy=${strategy}`);
             const data = await res.json();
+
+            overlaySeries.forEach(s => chart.removeSeries(s));
+            overlaySeries = [];
+
             if (data.candles && data.candles.length > 0) {
                 candleSeries.setData(data.candles);
+                candleSeries.setMarkers(data.strategy.markers || []);
+
+                (data.strategy.overlays || []).forEach(ov => {
+                    const line = chart.addLineSeries({ color: ov.color, lineWidth: 2, title: ov.name });
+                    line.setData(ov.data);
+                    overlaySeries.push(line);
+                });
+
+                if (data.strategy.metrics) {
+                    document.getElementById('mTrades').textContent = data.strategy.metrics.total_trades;
+                    document.getElementById('mWinRate').textContent = data.strategy.metrics.win_rate + '%';
+                    const pnl = data.strategy.metrics.net_pnl_pct;
+                    const pnlEl = document.getElementById('mPnl');
+                    pnlEl.textContent = (pnl >= 0 ? '+' : '') + pnl.toFixed(2) + '%';
+                    pnlEl.style.color = pnl >= 0 ? '#26a69a' : '#ef5350';
+                }
+
                 chart.timeScale().fitContent();
             } else {
                 alert('No data returned for that ticker/timeframe combination.');

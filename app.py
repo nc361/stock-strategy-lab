@@ -3,17 +3,25 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from data_providers.yahoo import YahooDataProvider
+from strategies.sma_crossover import SMACrossoverStrategy
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 provider = YahooDataProvider()
 
+STRATEGIES = {
+    "sma_crossover": SMACrossoverStrategy(fast_period=9, slow_period=21)
+}
+
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
 
 @app.get("/api/candles")
-async def get_candles(ticker: str = "AAPL", interval: str = "5m", period: str = "1d"):
+async def get_candles(ticker: str = "AAPL", interval: str = "5m", period: str = "5d", strategy: str = "sma_crossover"):
     candles = provider.get_candles(ticker=ticker.upper(), interval=interval, period=period)
-    return {"ticker": ticker.upper(), "candles": candles}
+    strat_result = {"overlays": [], "markers": [], "metrics": None}
+    if strategy in STRATEGIES and candles:
+        strat_result = STRATEGIES[strategy].run(candles)
+    return {"ticker": ticker.upper(), "candles": candles, "strategy": strat_result}
