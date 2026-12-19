@@ -17,3 +17,7 @@ pip install -r requirements.txt
 uvicorn app:app --reload
 ```
 Open `http://127.0.0.1:8000` in your browser (or run `./launch.sh` on Linux).
+
+### Windows Quick Start
+1. Make sure [Python 3](https://python.org) is installed (check **"Add Python to PATH"** during setup).
+2. Download or clone this repository and double-click **`launch.bat`** (it automatically creates the virtual environment, installs dependencies on first run, and opens `http://127.0.0.1:8000`).
