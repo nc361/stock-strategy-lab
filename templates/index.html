@@ -54,7 +54,19 @@
 <body>
     <div class="top-bar">
         <strong>Stock Strategy Lab</strong>
-        <input type="text" id="ticker" value="AAPL" placeholder="Ticker" style="width: 80px; text-transform: uppercase;">
+        <select id="quickTicker" onchange="if(this.value){ document.getElementById('ticker').value=this.value; loadFreshData(); }" title="Quick-pick popular tickers">
+            <option value="AAPL" selected>AAPL</option>
+            <option value="NVDA">NVDA</option>
+            <option value="TSLA">TSLA</option>
+            <option value="SPY">SPY</option>
+            <option value="QQQ">QQQ</option>
+            <option value="MSFT">MSFT</option>
+            <option value="AMZN">AMZN</option>
+            <option value="AMD">AMD</option>
+            <option value="META">META</option>
+            <option value="GOOGL">GOOGL</option>
+        </select>
+        <input type="text" id="ticker" value="AAPL" placeholder="Custom" style="width: 75px; text-transform: uppercase;" onkeydown="if(event.key==='Enter') loadFreshData()">
         <select id="interval">
             <option value="1m">1m</option>
             <option value="5m" selected>5m</option>
