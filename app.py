@@ -4,6 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from data_providers.yahoo import YahooDataProvider
 from strategies.sma_crossover import SMACrossoverStrategy
+from strategies.vwap_bounce import VWAPBounceStrategy
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -11,7 +12,8 @@ templates = Jinja2Templates(directory="templates")
 provider = YahooDataProvider()
 
 STRATEGIES = {
-    "sma_crossover": SMACrossoverStrategy(fast_period=9, slow_period=21)
+    "sma_crossover": SMACrossoverStrategy(fast_period=9, slow_period=21),
+    "vwap_bounce": VWAPBounceStrategy()
 }
 
 @app.get("/", response_class=HTMLResponse)
