@@ -12,17 +12,15 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
             artifact_name: Stock-Strategy-Lab-Windows.exe
-            sep: ";"
           - os: macos-latest
             artifact_name: Stock-Strategy-Lab-macOS
-            sep: ":"
           - os: ubuntu-latest
             artifact_name: Stock-Strategy-Lab-Linux
-            sep: ":"
 
     runs-on: ${{ matrix.os }}
 
@@ -41,18 +39,7 @@ jobs:
 
       - name: Build executable with PyInstaller
         run: |
-          pyinstaller --onefile --clean --name Stock-Strategy-Lab \
-            --add-data "templates${{ matrix.sep }}templates" \
-            --add-data "static${{ matrix.sep }}static" \
-            --hidden-import uvicorn.logging \
-            --hidden-import uvicorn.loops \
-            --hidden-import uvicorn.loops.auto \
-            --hidden-import uvicorn.protocols \
-            --hidden-import uvicorn.protocols.http \
-            --hidden-import uvicorn.protocols.http.auto \
-            --hidden-import uvicorn.lifespan \
-            --hidden-import uvicorn.lifespan.on \
-            desktop_entry.py
+          python -c "import os, PyInstaller.__main__; sep = os.pathsep; PyInstaller.__main__.run(['--onefile', '--clean', '--name', 'Stock-Strategy-Lab', '--add-data', f'templates{sep}templates', '--add-data', f'static{sep}static', '--hidden-import', 'uvicorn.logging', '--hidden-import', 'uvicorn.loops', '--hidden-import', 'uvicorn.loops.auto', '--hidden-import', 'uvicorn.protocols', '--hidden-import', 'uvicorn.protocols.http', '--hidden-import', 'uvicorn.protocols.http.auto', '--hidden-import', 'uvicorn.lifespan', '--hidden-import', 'uvicorn.lifespan.on', 'desktop_entry.py'])"
 
       - name: Rename binary
         shell: bash
