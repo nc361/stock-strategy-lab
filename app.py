@@ -7,6 +7,7 @@ from strategies.sma_crossover import SMACrossoverStrategy
 from strategies.vwap_bounce import VWAPBounceStrategy
 from strategies.rsi_reversion import RSIReversionStrategy
 from strategies.orb_breakout import ORBBreakoutStrategy
+from strategies.macd_volume import MACDVolumeStrategy
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -17,7 +18,8 @@ STRATEGIES = {
     "sma_crossover": SMACrossoverStrategy(fast_period=9, slow_period=21),
     "vwap_bounce": VWAPBounceStrategy(),
     "rsi_reversion": RSIReversionStrategy(period=14, oversold=30.0, overbought=70.0),
-    "orb_breakout": ORBBreakoutStrategy(range_minutes=15)
+    "orb_breakout": ORBBreakoutStrategy(range_minutes=15),
+    "macd_volume": MACDVolumeStrategy()
 }
 
 @app.get("/", response_class=HTMLResponse)

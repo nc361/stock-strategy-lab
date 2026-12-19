@@ -52,6 +52,7 @@
                     <option value="vwap_bounce">VWAP Bounce (Intraday)</option>
                     <option value="rsi_reversion">RSI Reversion (14)</option>
                     <option value="orb_breakout">Opening Range Breakout (15m)</option>
+                    <option value="macd_volume">MACD + Volume Confirm</option>
                 </select>
             </div>
             <div class="metrics">
@@ -75,6 +76,7 @@
                     <option value="vwap_bounce" selected>VWAP Bounce (Intraday)</option>
                     <option value="rsi_reversion">RSI Reversion (14)</option>
                     <option value="orb_breakout">Opening Range Breakout (15m)</option>
+                    <option value="macd_volume">MACD + Volume Confirm</option>
                 </select>
             </div>
             <div class="metrics">
@@ -177,6 +179,7 @@
                         title: data.strategy.subchart.title
                     });
                     subSeries.setData(data.strategy.subchart.data);
+                    if (data.strategy.subchart.signal_data) { const sigLine = s.subchart.addLineSeries({ color: "#ff9800", lineWidth: 2, title: "Signal" }); sigLine.setData(data.strategy.subchart.signal_data); }
                     (data.strategy.subchart.levels || []).forEach(lvl => {
                         subSeries.createPriceLine({ price: lvl, color: '#787b86', lineWidth: 1, lineStyle: 2 });
                     });
