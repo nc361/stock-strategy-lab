@@ -5,25 +5,51 @@
     <title>Stock Strategy Lab</title>
     <script src="/static/lightweight-charts.js"></script>
     <style>
-        body { background: #131722; color: #d1d4dc; font-family: sans-serif; margin: 0; padding: 16px 20px; }
-        .top-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; background: #1e222d; padding: 12px 16px; border-radius: 8px; }
-        input, select, button { background: #2a2e39; color: #d1d4dc; border: 1px solid #363a45; padding: 7px 12px; border-radius: 4px; font-size: 14px; }
+        * { box-sizing: border-box; }
+        body { background: #131722; color: #d1d4dc; font-family: sans-serif; margin: 0; padding: 14px 18px; }
+        .top-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; background: #1e222d; padding: 10px 14px; border-radius: 8px; }
+        input, select, button { background: #2a2e39; color: #d1d4dc; border: 1px solid #363a45; padding: 7px 11px; border-radius: 4px; font-size: 13px; }
         button { background: #2962ff; color: white; border: none; cursor: pointer; font-weight: bold; }
         button:hover { background: #1e53e5; }
         .tab-btn { background: #2a2e39; border: 1px solid #434651; color: #d1d4dc; }
         .tab-btn.active { background: #00897b; border-color: #00897b; color: #fff; }
-        .sim-zone { background: #181c27; border: 1px solid #2b2b43; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
-        .sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
-        .metrics { display: flex; gap: 20px; font-size: 14px; }
+        .replay-group { display: flex; gap: 6px; align-items: center; padding-left: 10px; border-left: 1px solid #363a45; }
+        .replay-btn { background: #363a45; }
+        .replay-btn:hover { background: #434651; }
+
+        /* Main Workspace Split: Charts Left + Mock Trade Desk Right */
+        .workspace { display: flex; gap: 14px; align-items: flex-start; }
+        .charts-col { flex: 1; min-width: 0; }
+        .trade-panel { width: 300px; flex-shrink: 0; background: #1e222d; border: 1px solid #2b2b43; border-radius: 8px; padding: 14px; position: sticky; top: 14px; }
+        .trade-panel h3 { margin: 0 0 10px 0; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+
+        .sim-zone { background: #181c27; border: 1px solid #2b2b43; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+        .sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .metrics { display: flex; gap: 16px; font-size: 13px; }
         .metric-val { font-weight: bold; color: #fff; }
-        .chart-box { width: 100%; height: 460px; border-radius: 6px; overflow: hidden; }
-        .subchart-box { width: 100%; height: 130px; border-radius: 6px; overflow: hidden; margin-top: 6px; display: none; }
+        .chart-box { width: 100%; height: 440px; border-radius: 6px; overflow: hidden; }
+        .subchart-box { width: 100%; height: 125px; border-radius: 6px; overflow: hidden; margin-top: 6px; display: none; }
+
+        /* Mock Trade Desk Styling */
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .stat-card { background: #131722; padding: 8px 10px; border-radius: 6px; border: 1px solid #2b2b43; }
+        .stat-label { font-size: 11px; color: #787b86; text-transform: uppercase; }
+        .stat-num { font-size: 15px; font-weight: bold; margin-top: 2px; color: #fff; }
+        .order-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+        .order-row label { font-size: 12px; color: #9db2bd; width: 65px; }
+        .order-row input { flex: 1; width: 100%; }
+        .btn-buy { background: #26a69a; flex: 1; padding: 10px; font-size: 14px; }
+        .btn-buy:hover { background: #1f8e83; }
+        .btn-sell { background: #ef5350; flex: 1; padding: 10px; font-size: 14px; }
+        .btn-sell:hover { background: #d64541; }
+        .trade-log { margin-top: 12px; max-height: 230px; overflow-y: auto; border-top: 1px solid #2b2b43; padding-top: 8px; font-size: 12px; }
+        .log-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #242834; }
     </style>
 </head>
 <body>
     <div class="top-bar">
         <strong>Stock Strategy Lab</strong>
-        <input type="text" id="ticker" value="AAPL" placeholder="Ticker" style="width: 85px; text-transform: uppercase;">
+        <input type="text" id="ticker" value="AAPL" placeholder="Ticker" style="width: 80px; text-transform: uppercase;">
         <select id="interval">
             <option value="1m">1m</option>
             <option value="5m" selected>5m</option>
@@ -37,56 +63,123 @@
             <option value="1mo">1 Month</option>
             <option value="6mo">6 Months</option>
         </select>
-        <button onclick="runAllSims()">Run All</button>
-        <button id="toggleSim2Btn" class="tab-btn" onclick="toggleSim2()">+ Keep 2nd Sim Below: OFF</button>
+        <button onclick="loadFreshData()">Load Data</button>
+
+        <div class="replay-group">
+            <button class="replay-btn" onclick="startReplayMode()" title="Start bar-by-bar practice from candle 25">Replay Mode</button>
+            <button class="replay-btn" id="playPauseBtn" onclick="togglePlay()">Play</button>
+            <button class="replay-btn" onclick="stepForward()">+1 Bar</button>
+            <button class="replay-btn" onclick="showAllBars()">Show All</button>
+        </div>
+
+        <button id="toggleSim2Btn" class="tab-btn" onclick="toggleSim2()">2nd Sim: OFF</button>
+        <button id="toggleTradeBtn" class="tab-btn active" onclick="toggleTradePanel()">Mock Desk: ON</button>
     </div>
 
-    <!-- SIM ZONE 1 -->
-    <div class="sim-zone" id="sim1Zone">
-        <div class="sim-header">
-            <div>
-                <strong>Sim 1:</strong>
-                <select id="strategy1" onchange="runSim(1)">
-                    <option value="none">Strategy: None</option>
-                    <option value="sma_crossover" selected>SMA Crossover (9 / 21)</option>
-                    <option value="vwap_bounce">VWAP Bounce (Intraday)</option>
-                    <option value="rsi_reversion">RSI Reversion (14)</option>
-                    <option value="orb_breakout">Opening Range Breakout (15m)</option>
-                    <option value="macd_volume">MACD + Volume Confirm</option>
-                </select>
+    <div class="workspace">
+        <!-- LEFT COLUMN: SIM CHARTS -->
+        <div class="charts-col">
+            <!-- SIM ZONE 1 -->
+            <div class="sim-zone" id="sim1Zone">
+                <div class="sim-header">
+                    <div>
+                        <strong>Sim 1:</strong>
+                        <select id="strategy1" onchange="renderSim(1)">
+                            <option value="none">Strategy: None (Manual Practice)</option>
+                            <option value="sma_crossover" selected>SMA Crossover (9 / 21)</option>
+                            <option value="vwap_bounce">VWAP Bounce (Intraday)</option>
+                            <option value="rsi_reversion">RSI Reversion (14)</option>
+                            <option value="orb_breakout">Opening Range Breakout (15m)</option>
+                            <option value="macd_volume">MACD + Volume Confirm</option>
+                        </select>
+                    </div>
+                    <div class="metrics">
+                        <div>Bot Trades: <span class="metric-val" id="mTrades1">0</span></div>
+                        <div>Win Rate: <span class="metric-val" id="mWinRate1">0%</span></div>
+                        <div>Bot Return: <span class="metric-val" id="mPnl1">0.00%</span></div>
+                    </div>
+                </div>
+                <div class="chart-box" id="chart1"></div>
+                <div class="subchart-box" id="subchart1"></div>
             </div>
-            <div class="metrics">
-                <div>Trades: <span class="metric-val" id="mTrades1">0</span></div>
-                <div>Win Rate: <span class="metric-val" id="mWinRate1">0%</span></div>
-                <div>Net Return: <span class="metric-val" id="mPnl1">0.00%</span></div>
-            </div>
-        </div>
-        <div class="chart-box" id="chart1"></div>
-        <div class="subchart-box" id="subchart1"></div>
-    </div>
 
-    <!-- SIM ZONE 2 (Hidden until toggled on) -->
-    <div class="sim-zone" id="sim2Zone" style="display: none;">
-        <div class="sim-header">
-            <div>
-                <strong>Sim 2 (Compare):</strong>
-                <select id="strategy2" onchange="runSim(2)">
-                    <option value="none">Strategy: None</option>
-                    <option value="sma_crossover">SMA Crossover (9 / 21)</option>
-                    <option value="vwap_bounce" selected>VWAP Bounce (Intraday)</option>
-                    <option value="rsi_reversion">RSI Reversion (14)</option>
-                    <option value="orb_breakout">Opening Range Breakout (15m)</option>
-                    <option value="macd_volume">MACD + Volume Confirm</option>
-                </select>
-            </div>
-            <div class="metrics">
-                <div>Trades: <span class="metric-val" id="mTrades2">0</span></div>
-                <div>Win Rate: <span class="metric-val" id="mWinRate2">0%</span></div>
-                <div>Net Return: <span class="metric-val" id="mPnl2">0.00%</span></div>
+            <!-- SIM ZONE 2 -->
+            <div class="sim-zone" id="sim2Zone" style="display: none;">
+                <div class="sim-header">
+                    <div>
+                        <strong>Sim 2 (Compare):</strong>
+                        <select id="strategy2" onchange="renderSim(2)">
+                            <option value="none">Strategy: None</option>
+                            <option value="sma_crossover">SMA Crossover (9 / 21)</option>
+                            <option value="vwap_bounce" selected>VWAP Bounce (Intraday)</option>
+                            <option value="rsi_reversion">RSI Reversion (14)</option>
+                            <option value="orb_breakout">Opening Range Breakout (15m)</option>
+                            <option value="macd_volume">MACD + Volume Confirm</option>
+                        </select>
+                    </div>
+                    <div class="metrics">
+                        <div>Bot Trades: <span class="metric-val" id="mTrades2">0</span></div>
+                        <div>Win Rate: <span class="metric-val" id="mWinRate2">0%</span></div>
+                        <div>Bot Return: <span class="metric-val" id="mPnl2">0.00%</span></div>
+                    </div>
+                </div>
+                <div class="chart-box" id="chart2"></div>
+                <div class="subchart-box" id="subchart2"></div>
             </div>
         </div>
-        <div class="chart-box" id="chart2"></div>
-        <div class="subchart-box" id="subchart2"></div>
+
+        <!-- RIGHT SIDE PANE: MANUAL MOCK TRADING DESK -->
+        <div class="trade-panel" id="tradePanel">
+            <h3>
+                <span>Mock Trade Desk</span>
+                <button class="replay-btn" style="padding: 3px 8px; font-size: 11px;" onclick="resetAccount()">Reset $10k</button>
+            </h3>
+
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Active Price</div>
+                    <div class="stat-num" id="deskPrice">$0.00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Equity</div>
+                    <div class="stat-num" id="deskEquity">$10,000.00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Cash</div>
+                    <div class="stat-num" id="deskCash">$10,000.00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Position</div>
+                    <div class="stat-num" id="deskPos">0 sh</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Unrealized P&L</div>
+                    <div class="stat-num" id="deskUnrealized">$0.00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Realized P&L</div>
+                    <div class="stat-num" id="deskRealized">$0.00</div>
+                </div>
+            </div>
+
+            <div class="order-row">
+                <label>Shares:</label>
+                <input type="number" id="orderQty" value="10" min="1">
+            </div>
+
+            <div class="order-row">
+                <button class="btn-buy" onclick="executeMockTrade('BUY')">BUY</button>
+                <button class="btn-sell" onclick="executeMockTrade('SELL')">SELL</button>
+            </div>
+
+            <div style="font-size: 11px; color: #787b86; margin-top: 4px;">
+                Tip: Click <b>Replay Mode</b> above to hide future candles, then step forward and test your entries.
+            </div>
+
+            <div class="trade-log" id="tradeLog">
+                <div style="color: #787b86; text-align: center;">No manual trades yet</div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -98,6 +191,24 @@
 
         const sims = {};
         let sim2Enabled = false;
+        let tradePanelEnabled = true;
+
+        // Cached dataset for instant replay slicing
+        let fullCandles = [];
+        let strategyCache = {};
+        let visibleCount = 0;
+        let playTimer = null;
+
+        // Manual Mock Account State
+        let account = {
+            startingCash: 10000,
+            cash: 10000,
+            shares: 0,
+            avgEntry: 0,
+            realizedPnl: 0,
+            markers: [],
+            logs: []
+        };
 
         function initSim(id) {
             const container = document.getElementById(`chart${id}`);
@@ -112,43 +223,88 @@
         initSim(1);
         initSim(2);
 
+        function resizeCharts() {
+            [1, 2].forEach(id => {
+                const cBox = document.getElementById(`chart${id}`);
+                if (cBox && cBox.clientWidth > 0) {
+                    sims[id].chart.applyOptions({ width: cBox.clientWidth });
+                }
+                const sBox = document.getElementById(`subchart${id}`);
+                if (sims[id].subchart && sBox && sBox.clientWidth > 0) {
+                    sims[id].subchart.applyOptions({ width: sBox.clientWidth });
+                }
+            });
+        }
+
         function toggleSim2() {
             sim2Enabled = !sim2Enabled;
             const zone2 = document.getElementById('sim2Zone');
             const btn = document.getElementById('toggleSim2Btn');
-
-            if (sim2Enabled) {
-                zone2.style.display = 'block';
-                btn.textContent = '2nd Sim Below: ON';
-                btn.classList.add('active');
-                sims[2].chart.applyOptions({ width: document.getElementById('chart2').clientWidth });
-                runSim(2);
-            } else {
-                zone2.style.display = 'none';
-                btn.textContent = '+ Keep 2nd Sim Below: OFF';
-                btn.classList.remove('active');
-            }
+            zone2.style.display = sim2Enabled ? 'block' : 'none';
+            btn.textContent = sim2Enabled ? '2nd Sim: ON' : '2nd Sim: OFF';
+            btn.classList.toggle('active', sim2Enabled);
             adjustHeights();
+            resizeCharts();
+            if (sim2Enabled) renderSim(2);
+        }
+
+        function toggleTradePanel() {
+            tradePanelEnabled = !tradePanelEnabled;
+            const panel = document.getElementById('tradePanel');
+            const btn = document.getElementById('toggleTradeBtn');
+            panel.style.display = tradePanelEnabled ? 'block' : 'none';
+            btn.textContent = tradePanelEnabled ? 'Mock Desk: ON' : 'Mock Desk: OFF';
+            btn.classList.toggle('active', tradePanelEnabled);
+            setTimeout(resizeCharts, 20);
         }
 
         function adjustHeights() {
             [1, 2].forEach(id => {
                 if (id === 2 && !sim2Enabled) return;
                 const hasSub = sims[id].subchart !== null;
-                const baseH = sim2Enabled ? (hasSub ? 280 : 360) : (hasSub ? 420 : 540);
+                const baseH = sim2Enabled ? (hasSub ? 260 : 340) : (hasSub ? 400 : 520);
                 sims[id].chart.applyOptions({ height: baseH });
             });
         }
 
-        async function runSim(id) {
+        async function loadFreshData() {
+            stopPlay();
             const ticker = document.getElementById('ticker').value || 'AAPL';
             const interval = document.getElementById('interval').value;
             const period = document.getElementById('period').value;
-            const strategy = document.getElementById(`strategy${id}`).value;
 
-            const res = await fetch(`/api/candles?ticker=${ticker}&interval=${interval}&period=${period}&strategy=${strategy}`);
+            // Fetch raw candles once and cache strategies
+            const res = await fetch(`/api/candles?ticker=${ticker}&interval=${interval}&period=${period}&strategy=none`);
             const data = await res.json();
+            fullCandles = data.candles || [];
+            strategyCache = {};
+            visibleCount = fullCandles.length;
+
+            await renderAllSims();
+            updateDeskUI();
+        }
+
+        async function getStrategyData(strategyName) {
+            if (strategyName === 'none') return { overlays: [], markers: [], subchart: null, metrics: { total_trades: 0, win_rate: 0, net_pnl_pct: 0 } };
+            if (strategyCache[strategyName]) return strategyCache[strategyName];
+
+            const ticker = document.getElementById('ticker').value || 'AAPL';
+            const interval = document.getElementById('interval').value;
+            const period = document.getElementById('period').value;
+            const res = await fetch(`/api/candles?ticker=${ticker}&interval=${interval}&period=${period}&strategy=${strategyName}`);
+            const data = await res.json();
+            strategyCache[strategyName] = data.strategy;
+            return data.strategy;
+        }
+
+        async function renderSim(id) {
+            if (!fullCandles.length) return;
+            const strategyName = document.getElementById(`strategy${id}`).value;
+            const stratData = await getStrategyData(strategyName);
             const s = sims[id];
+
+            const slicedCandles = fullCandles.slice(0, visibleCount);
+            const cutoffTime = slicedCandles[slicedCandles.length - 1].time;
 
             s.overlaySeries.forEach(line => s.chart.removeSeries(line));
             s.overlaySeries = [];
@@ -160,61 +316,197 @@
                 subContainer.style.display = 'none';
             }
 
-            if (data.candles && data.candles.length > 0) {
-                s.candleSeries.setData(data.candles);
-                s.candleSeries.setMarkers(data.strategy.markers || []);
+            s.candleSeries.setData(slicedCandles);
 
-                (data.strategy.overlays || []).forEach(ov => {
-                    const line = s.chart.addLineSeries({ color: ov.color, lineWidth: 2, title: ov.name });
-                    line.setData(ov.data);
-                    s.overlaySeries.push(line);
-                });
+            // Combine bot markers up to cutoffTime + user's manual markers on Sim 1
+            let activeMarkers = (stratData.markers || []).filter(m => m.time <= cutoffTime);
+            if (id === 1 && account.markers.length > 0) {
+                activeMarkers = [...activeMarkers, ...account.markers].sort((a, b) => a.time - b.time);
+            }
+            s.candleSeries.setMarkers(activeMarkers);
 
-                if (data.strategy.subchart && data.strategy.subchart.data.length > 0) {
+            (stratData.overlays || []).forEach(ov => {
+                const line = s.chart.addLineSeries({ color: ov.color, lineWidth: 2, title: ov.name });
+                line.setData(ov.data.filter(d => d.time <= cutoffTime));
+                s.overlaySeries.push(line);
+            });
+
+            if (stratData.subchart && stratData.subchart.data.length > 0) {
+                const slicedSub = stratData.subchart.data.filter(d => d.time <= cutoffTime);
+                if (slicedSub.length > 0) {
                     subContainer.style.display = 'block';
-                    s.subchart = LightweightCharts.createChart(subContainer, { ...chartOptions, height: 130, width: subContainer.clientWidth });
+                    s.subchart = LightweightCharts.createChart(subContainer, { ...chartOptions, height: 125, width: subContainer.clientWidth });
                     const subSeries = s.subchart.addLineSeries({
-                        color: data.strategy.subchart.color,
+                        color: stratData.subchart.color,
                         lineWidth: 2,
-                        title: data.strategy.subchart.title
+                        title: stratData.subchart.title
                     });
-                    subSeries.setData(data.strategy.subchart.data);
-                    if (data.strategy.subchart.signal_data) { const sigLine = s.subchart.addLineSeries({ color: "#ff9800", lineWidth: 2, title: "Signal" }); sigLine.setData(data.strategy.subchart.signal_data); }
-                    (data.strategy.subchart.levels || []).forEach(lvl => {
+                    subSeries.setData(slicedSub);
+                    if (stratData.subchart.signal_data) {
+                        const sigLine = s.subchart.addLineSeries({ color: '#ff9800', lineWidth: 2, title: 'Signal' });
+                        sigLine.setData(stratData.subchart.signal_data.filter(d => d.time <= cutoffTime));
+                    }
+                    (stratData.subchart.levels || []).forEach(lvl => {
                         subSeries.createPriceLine({ price: lvl, color: '#787b86', lineWidth: 1, lineStyle: 2 });
                     });
                     s.subchart.timeScale().fitContent();
                 }
+            }
 
-                if (data.strategy.metrics) {
-                    document.getElementById(`mTrades${id}`).textContent = data.strategy.metrics.total_trades;
-                    document.getElementById(`mWinRate${id}`).textContent = data.strategy.metrics.win_rate + '%';
-                    const pnl = data.strategy.metrics.net_pnl_pct;
-                    const pnlEl = document.getElementById(`mPnl${id}`);
-                    pnlEl.textContent = (pnl >= 0 ? '+' : '') + pnl.toFixed(2) + '%';
-                    pnlEl.style.color = pnl >= 0 ? '#26a69a' : '#ef5350';
-                }
+            if (stratData.metrics) {
+                document.getElementById(`mTrades${id}`).textContent = stratData.metrics.total_trades;
+                document.getElementById(`mWinRate${id}`).textContent = stratData.metrics.win_rate + '%';
+                const pnl = stratData.metrics.net_pnl_pct;
+                const pnlEl = document.getElementById(`mPnl${id}`);
+                pnlEl.textContent = (pnl >= 0 ? '+' : '') + pnl.toFixed(2) + '%';
+                pnlEl.style.color = pnl >= 0 ? '#26a69a' : '#ef5350';
+            }
 
-                adjustHeights();
-                s.chart.timeScale().fitContent();
+            adjustHeights();
+            s.chart.timeScale().fitContent();
+        }
+
+        async function renderAllSims() {
+            await renderSim(1);
+            if (sim2Enabled) await renderSim(2);
+            updateDeskUI();
+        }
+
+        // --- REPLAY CONTROLS ---
+        function startReplayMode() {
+            stopPlay();
+            if (fullCandles.length > 25) {
+                visibleCount = 25;
+                renderAllSims();
             }
         }
 
-        function runAllSims() {
-            runSim(1);
-            if (sim2Enabled) runSim(2);
+        function stepForward() {
+            if (visibleCount < fullCandles.length) {
+                visibleCount++;
+                renderAllSims();
+            } else {
+                stopPlay();
+            }
         }
 
-        window.addEventListener('resize', () => {
-            [1, 2].forEach(id => {
-                sims[id].chart.applyOptions({ width: document.getElementById(`chart${id}`).clientWidth });
-                if (sims[id].subchart) {
-                    sims[id].subchart.applyOptions({ width: document.getElementById(`subchart${id}`).clientWidth });
-                }
-            });
-        });
+        function togglePlay() {
+            if (playTimer) {
+                stopPlay();
+            } else {
+                if (visibleCount >= fullCandles.length) visibleCount = Math.min(25, fullCandles.length);
+                document.getElementById('playPauseBtn').textContent = 'Pause';
+                playTimer = setInterval(stepForward, 600);
+            }
+        }
 
-        runSim(1);
+        function stopPlay() {
+            if (playTimer) {
+                clearInterval(playTimer);
+                playTimer = null;
+            }
+            document.getElementById('playPauseBtn').textContent = 'Play';
+        }
+
+        function showAllBars() {
+            stopPlay();
+            visibleCount = fullCandles.length;
+            renderAllSims();
+        }
+
+        // --- MANUAL MOCK TRADING LOGIC ---
+        function getCurrentCandle() {
+            if (!fullCandles.length || visibleCount === 0) return null;
+            return fullCandles[visibleCount - 1];
+        }
+
+        function executeMockTrade(side) {
+            const candle = getCurrentCandle();
+            if (!candle) return;
+            const qty = parseInt(document.getElementById('orderQty').value, 10) || 1;
+            const price = candle.close;
+
+            if (side === 'BUY') {
+                const cost = qty * price;
+                if (cost > account.cash) {
+                    alert('Not enough cash for that share quantity.');
+                    return;
+                }
+                const totalCost = (account.shares * account.avgEntry) + cost;
+                account.shares += qty;
+                account.avgEntry = totalCost / account.shares;
+                account.cash -= cost;
+
+                account.markers.push({
+                    time: candle.time, position: 'belowBar', color: '#00e676',
+                    shape: 'circle', text: `YOU BUY ${qty} @ ${price.toFixed(2)}`
+                });
+                account.logs.unshift({ text: `BUY ${qty} @ $${price.toFixed(2)}`, pnl: null });
+            } else if (side === 'SELL') {
+                if (account.shares <= 0) {
+                    alert('No shares held to sell.');
+                    return;
+                }
+                const sellQty = Math.min(qty, account.shares);
+                const proceeds = sellQty * price;
+                const tradePnl = (price - account.avgEntry) * sellQty;
+                account.realizedPnl += tradePnl;
+                account.cash += proceeds;
+                account.shares -= sellQty;
+                if (account.shares === 0) account.avgEntry = 0;
+
+                account.markers.push({
+                    time: candle.time, position: 'aboveBar', color: '#ffea00',
+                    shape: 'circle', text: `YOU SELL ${sellQty} (${tradePnl >= 0 ? '+' : ''}$${tradePnl.toFixed(2)})`
+                });
+                account.logs.unshift({ text: `SELL ${sellQty} @ $${price.toFixed(2)}`, pnl: tradePnl });
+            }
+
+            renderSim(1);
+            updateDeskUI();
+        }
+
+        function resetAccount() {
+            account = { startingCash: 10000, cash: 10000, shares: 0, avgEntry: 0, realizedPnl: 0, markers: [], logs: [] };
+            renderSim(1);
+            updateDeskUI();
+        }
+
+        function updateDeskUI() {
+            const candle = getCurrentCandle();
+            const price = candle ? candle.close : 0;
+            const positionVal = account.shares * price;
+            const unrealized = account.shares > 0 ? (price - account.avgEntry) * account.shares : 0;
+            const equity = account.cash + positionVal;
+
+            document.getElementById('deskPrice').textContent = `$${price.toFixed(2)}`;
+            document.getElementById('deskCash').textContent = `$${account.cash.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('deskEquity').textContent = `$${equity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('deskPos').textContent = account.shares > 0 ? `${account.shares} @ $${account.avgEntry.toFixed(2)}` : '0 sh';
+
+            const unEl = document.getElementById('deskUnrealized');
+            unEl.textContent = `${unrealized >= 0 ? '+' : ''}$${unrealized.toFixed(2)}`;
+            unEl.style.color = unrealized >= 0 ? '#26a69a' : '#ef5350';
+
+            const reEl = document.getElementById('deskRealized');
+            reEl.textContent = `${account.realizedPnl >= 0 ? '+' : ''}$${account.realizedPnl.toFixed(2)}`;
+            reEl.style.color = account.realizedPnl >= 0 ? '#26a69a' : '#ef5350';
+
+            const logBox = document.getElementById('tradeLog');
+            if (account.logs.length === 0) {
+                logBox.innerHTML = '<div style="color: #787b86; text-align: center;">No manual trades yet</div>';
+            } else {
+                logBox.innerHTML = account.logs.map(item => {
+                    const pnlBadge = item.pnl !== null
+                        ? `<span style="color: ${item.pnl >= 0 ? '#26a69a' : '#ef5350'}; font-weight: bold;">${item.pnl >= 0 ? '+' : ''}$${item.pnl.toFixed(2)}</span>`
+                        : '<span style="color: #787b86;">OPEN</span>';
+                    return `<div class="log-item"><span>${item.text}</span>${pnlBadge}</div>`;
+                }).join('');
+            }
+        }
+
+        window.addEventListener('resize', resizeCharts);
+        loadFreshData();
     </script>
 </body>
 </html>
